@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Check, ChevronDown, CircleAlert, CloudCheck, CloudOff, Ellipsis, EyeOff, FileDown, FolderPlus, Images, LayoutGrid, List, ListFilter, LoaderCircle, MapPin, Menu, PackageOpen, Pencil, Plus, RefreshCw, Search, SearchX, Settings, Star, Trash2, X } from 'lucide-react'
+import { Box, Check, ChevronDown, CircleAlert, CloudCheck, CloudOff, Copy, Ellipsis, EyeOff, FileDown, FolderPlus, Images, LayoutGrid, List, ListFilter, LoaderCircle, MapPin, Menu, PackageOpen, Pencil, Plus, RefreshCw, Search, SearchX, Settings, Star, Trash2, X } from 'lucide-react'
 import { applyChange, demo, empty, example, filterItems, fresh, newItem, type Catalog, type Change, type Item, type Scope, type Section, type Sort, type Store } from './model'
 import type { DraftPhoto } from './photos'
 import { Brand, Gallery, Modal, Photo, Tag, iconMap, message, plural } from './parts'
@@ -148,6 +148,12 @@ export default function Dashboard({store}:{store:Store}){
       }
     }catch(e){fail(message(e))}
   }
+  async function copyLink(){
+    try{
+      await navigator.clipboard.writeText(window.location.href)
+      close();notify('Enlace privado copiado')
+    }catch{fail('Copia el enlace completo de la barra de direcciones.')}
+  }
   const personal=store.account.includes('@')?store.account.split('@')[0]:store.account
   const initials=personal.trim().split(/[. _-]+/).slice(0,2).map(t=>t.slice(0,1)).join('').toUpperCase()
   const status=store.kind==='preview'?'Sin guardar':offline?'Sin conexión':working?'Guardando…':syncing?'Actualizando…':'Sincronizado'
@@ -191,7 +197,7 @@ export default function Dashboard({store}:{store:Store}){
     </div>
     {nav&&<Modal close={()=>toggleNav(false)} extra="drawer" label="Navegación"><aside className="sidebar">{sideContent()}</aside></Modal>}
     <main className="main"><div className="content">
-      {store.kind==='preview'&&<p className="banner"><CircleAlert size={18}/>Vista local de prueba. Los cambios se pierden al salir.</p>}
+      {store.kind==='preview'&&<p className="banner"><CircleAlert size={18}/>Vista de ejemplo. Abre tu enlace privado para guardar los cambios.</p>}
       {offline&&<div className="banner" role="alert"><CloudOff size={18}/>{offline}<button onClick={()=>void reload(true)}>Reintentar</button></div>}
       <header className="top">
         <div className="headline"><div className="title"><h1>{title}</h1>
@@ -277,8 +283,9 @@ export default function Dashboard({store}:{store:Store}){
     {panel?.type==='settings'&&<Modal label="Ajustes" close={close} extra="small">
       <h2>Ajustes</h2>
       <b>{store.account}</b>
-      <p>{store.kind==='supabase'?'Tus artículos y fotos se guardan en Supabase. Abre este mismo enlace en otro dispositivo con tu cuenta de ChatGPT para consultarlos.':'Vista temporal. Los cambios se perderán al recargar la página.'}</p>
+      <p>{store.kind==='supabase'?'Tus artículos y fotos se guardan en Supabase. Guarda tu enlace privado para abrir el inventario desde otro dispositivo. Cualquiera que lo tenga puede ver y editar el inventario.':'Vista temporal. Los cambios se perderán al recargar la página.'}</p>
       <div className="settings-actions">
+        {store.kind==='supabase'&&<button className="btn" onClick={()=>void copyLink()}><Copy/>Copiar enlace privado</button>}
         {store.kind!=='preview'&&<button className="btn" disabled={syncing} onClick={()=>{close();void reload(true)}}><RefreshCw/>Actualizar ahora</button>}
         {!data.items.length&&!data.sections.length&&<button className="btn" onClick={()=>{hideSamples(!hidden);close()}}><EyeOff/>{hidden?'Ver ejemplos':'Ocultar ejemplos'}</button>}
         {!!data.items.length&&<button className="btn" onClick={()=>exportList(data)}><FileDown/>Exportar lista CSV sin fotos</button>}
