@@ -1,40 +1,43 @@
 # MCM INVENTORY
 
-[Abre el inventario privado](https://mcm-inventory.sarangoyeraydavid.chatgpt.site)
+[Ver la web en GitHub Pages](https://yeray0110.github.io/mcm-inventory/)
 
-Aplicación en español para guardar artículos con fotos y consultarlos desde el móvil, la tableta o el ordenador. La rama de desarrollo independiente es `feature/inventario`.
+El inventario funciona desde el móvil, la tableta o el ordenador. La aplicación se publica desde la carpeta `docs/` de la rama `feature/inventario`. Supabase guarda los artículos y las fotos.
 
-## Primer uso
+## Uso
 
-1. Abre el enlace con la cuenta de ChatGPT propietaria de la web. Entras directamente al inventario, sin otro registro. Usa ese mismo enlace y cuenta en tus demás dispositivos.
-2. Pulsa **Nueva sección**. Escoge un nombre, un color y un icono. Dentro de esa sección, pulsa **Añadir artículo** y después **Subir fotos**. Toca una foto para elegir la portada y guarda el artículo.
-3. Toca una tarjeta para ampliar la imagen, recorrer las fotos y editar datos. Puedes buscar por nombre, notas, ubicación o sección. En **Ajustes** puedes actualizar los datos o exportar el listado a CSV.
+La dirección pública abre una demostración con fotografías de ejemplo. Los cambios de la demostración se pierden al recargar. El inventario real se abre con su enlace privado, sin formularios de registro.
 
-Los artículos de ejemplo desaparecen en cuanto guardas una sección o artículo. Puedes ocultarlos también desde Ajustes. Las fotos reales y tus registros quedan en Supabase.
+1. Guarda el enlace privado completo en tus favoritos. Para usar otro dispositivo, abre **Ajustes** y pulsa **Copiar enlace privado**. Quien tenga ese enlace puede consultar, modificar y eliminar artículos y fotos. No lo publiques en el repositorio.
+2. Elige **Nueva sección** y selecciona un nombre, un icono y un color. Al guardar tu primera sección o artículo desaparecen los ejemplos.
+3. Dentro de una sección, pulsa **Añadir artículo** y después **Subir fotos**. Elige la portada, escribe la cantidad y guarda el artículo.
+4. Usa **Ajustes** para actualizar los datos o exportarlos en CSV. El listado se actualiza al volver a la ventana y cada 30 segundos con la web abierta. Para guardar cambios necesitas conexión.
+
+Admite hasta ocho fotos por artículo. El navegador convierte cada foto a JPEG de hasta 1920 píxeles por lado y 5 MiB. HEIC requiere un navegador compatible. Conserva los originales si quieres mantener sus metadatos o resolución.
 
 ## Desarrollo
 
-Usa Node.js 22.14 o posterior y npm. Tras descargar la rama, ejecuta los siguientes comandos desde la carpeta del proyecto.
+Requiere Node.js 22.14 o posterior y npm.
 
 ```sh
 npm ci
 npm test
 npm run dev
+npm run build
 ```
 
-La vista de desarrollo funciona en memoria para no modificar datos reales. Ejecuta `npm run build` para generar el cliente y el Worker que sirve la aplicación en `dist/server/index.js`. El sitio y la rama de GitHub se publican por separado. Un alojamiento exclusivamente estático no proporciona la identidad necesaria para el inventario privado.
+La compilación genera los archivos estáticos en `docs/`. Incluye el resultado junto al código fuente cuando subas cambios a esta rama. GitHub Pages usa **Deploy from a branch**, **feature/inventario** y **/docs**.
 
-## Supabase
+## Configuración de Supabase
 
-El [proyecto MCM INVENTORY](https://supabase.com/dashboard/project/dhiwjqthtikaafadsead) ya dispone de las tablas, permisos y almacenamiento. La migración en `supabase/migrations/` se ha aplicado una vez. Solo hace falta ejecutarla al preparar otro proyecto vacío.
+El proyecto usa las tablas y las políticas de `supabase/migrations/` y el bucket privado `inventory-photos`. La migración se ejecuta una sola vez al instalar un nuevo proyecto. Las políticas de acceso aíslan las filas y fotos por propietario. Cada edición comprueba la revisión para evitar sobrescribir cambios de otro dispositivo.
 
-- El navegador usa una URL y una clave **publicable** en `src/project.ts`. Para otra instalación configura las dos variables de `.env.example` en `.env.local`. Nunca incluyas claves privadas, de servicio o de administración en el cliente.
-- El servidor de ChatGPT Sites autentica al visitante y aporta su identificador verificado. El Worker solo acepta una petición de sesión desde la propia web y usa el secreto de servidor `MCM_API_TOKEN`. No publiques este Worker en un entorno que acepte cabeceras de identidad sin verificarlas.
-- La función de Supabase `mcm-session`, cuyo código está en `session-edge.ts`, valida la credencial del servidor y proporciona una sesión de usuario con permisos ordinarios. Se vincula una identidad técnica privada por visitante sin usar su correo real ni enviar correos. La clave de administración de Supabase solo se utiliza dentro de esa función para crear la identidad técnica. La aplicación accede a las tablas y fotos con las políticas de cada usuario.
-- Al trasladar esta instalación debes configurar una credencial aleatoria de servidor de 32 bytes codificada en hexadecimal. Su resumen SHA-256 debe coincidir con el configurado en la función de Supabase. Conserva el secreto y la identidad del sitio para mantener el vínculo con los datos existentes.
-- Supabase Auth identifica al propietario de cada fila. Las políticas de acceso restringen tanto las tablas como la carpeta del usuario en el bucket privado `inventory-photos`. Cada edición comprueba la revisión guardada para evitar que dos dispositivos sobrescriban cambios.
-- El navegador convierte cada foto a JPEG de hasta 1920 píxeles por lado y 5 MiB. Admite hasta ocho por artículo. HEIC requiere un navegador compatible. Conserva los originales si necesitas sus metadatos o su resolución original.
-- El listado se actualiza al volver a la ventana y cada 30 segundos con la página activa. Es necesaria una conexión para guardar. Una sección con artículos solo se elimina una vez que los hayas movido o borrado.
-- Las pruebas locales ejecutan la migración en PostgreSQL con PGlite y simulan los esquemas gestionados de Supabase. También prueban los filtros, los límites de fotos y las ediciones simultáneas.
+El navegador usa solo la URL y una clave publicable. Para otra instalación configura las variables de `.env.example` localmente y ajusta el origen permitido de la función `mcm-session`. Mantén las credenciales de administración exclusivamente en el servidor.
 
-La tipografía DM Sans se incluye con su licencia en `public/fonts/LICENSE`. Las fotos ilustrativas son ejemplos generados para esta aplicación.
+La parte privada del enlace va después de `#mcm=` y contiene 32 bytes aleatorios en base64url sin relleno. El navegador la envía exclusivamente a la función de Supabase por HTTPS. El código de `session-edge.ts` incluye solo el resumen SHA-256 del valor de acceso. La función comprueba el enlace antes de iniciar la sesión interna. Los permisos de esa sesión son los de un usuario normal. La app mantiene la sesión en memoria.
+
+Para cambiar el enlace, genera otro valor privado aleatorio, actualiza únicamente su resumen en la función y vuelve a desplegarla. Las sesiones ya emitidas se deben revocar por separado en Supabase si se ha perdido el enlace. Antes de rotar las claves del proyecto, prepara la migración de la identidad interna, que se deriva de la clave del servidor.
+
+Las pruebas ejecutan la migración en PostgreSQL mediante PGlite y simulan los esquemas gestionados de Supabase. También comprueban la apertura de enlaces, los filtros, los límites de fotos y las ediciones simultáneas.
+
+La fuente DM Sans se incluye con su licencia en `public/fonts/LICENSE`. Las fotografías de ejemplo son ilustraciones generadas para esta web.

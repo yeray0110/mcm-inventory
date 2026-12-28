@@ -1,11 +1,7 @@
-import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs'
-import {extname} from 'node:path'
-const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2'}
-const assets={}
-for(const f of readdirSync('dist/client',{recursive:true})){
-  const type=mime[extname(f)]
-  if(type)assets['/'+f.replaceAll('\\','/')]=[type,readFileSync('dist/client/'+f).toString('base64')]
-}
-mkdirSync('dist/server',{recursive:true})
-writeFileSync('dist/server/index.js',readFileSync('worker.mjs','utf8')+
-  '\nconst assets='+JSON.stringify(assets)+';\nexport default {fetch:(request,env)=>serve(request,env,assets)};\n')
+// GitHub Pages serves the generated docs/ directory on feature/inventario.
+import {build} from 'vite'
+import {readFile,writeFile} from 'node:fs/promises'
+await build({build:{outDir:'docs',assetsDir:'',emptyOutDir:true}})
+const html=await readFile('docs/index.html','utf8')
+if(!html.includes('src="./') || html.includes('src="/src/')) throw Error('Invalid Pages entry point')
+await writeFile('docs/.nojekyll','\n')
